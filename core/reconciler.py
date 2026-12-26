@@ -1,8 +1,21 @@
-from pathlib import Path
+﻿from pathlib import Path
 import duckdb
 import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+REQUIRED_BANK_COLS = {"tx_ref", "tx_date", "counterparty", "amount"}
+REQUIRED_LEDGER_COLS = {"tx_ref", "posting_date", "counterparty", "amount"}
+
+
+def _load_table(file_path: Path) -> pd.DataFrame:
+    ext = file_path.suffix.lower()
+    if ext in (".xlsx", ".xls"):
+        df = pd.read_excel(file_path)
+    else:
+        df = pd.read_csv(file_path)
+    df.columns = [str(c).strip().lower() for c in df.columns]
+    return df
 
 
 def reconcile_statements(
@@ -10,17 +23,32 @@ def reconcile_statements(
     ledger_path: str | Path | None = None,
     tolerance: float = 0.01,
 ) -> dict:
-    """Reconcile bank statement against internal ERP ledger using DuckDB SQL."""
-    bank_csv = Path(bank_path) if bank_path else DATA_DIR / "bank_statement.csv"
-    ledger_csv = Path(ledger_path) if ledger_path else DATA_DIR / "internal_ledger.csv"
+    """Reconcile bank statement against internal ERP ledger (CSV or Excel) using DuckDB SQL."""
+    bank_file = Path(bank_path) if bank_path else DATA_DIR / "bank_statement.csv"
+    ledger_file = Path(ledger_path) if ledger_path else DATA_DIR / "internal_ledger.csv"
+
+    bank_df = _load_table(bank_file)
+    ledger_df = _load_table(ledger_file)
+
+    missing_bank = REQUIRED_BANK_COLS - set(bank_df.columns)
+    if missing_bank:
+        raise ValueError(f"Bank faylida ustunlar yetishmayapti: {', '.join(sorted(missing_bank))}")
+
+    missing_ledger = REQUIRED_LEDGER_COLS - set(ledger_df.columns)
+    if missing_ledger:
+        raise ValueError(f"Ledger faylida ustunlar yetishmayapti: {', '.join(sorted(missing_ledger))}")
+
+    bank_df["tx_ref"] = bank_df["tx_ref"].astype(str).str.strip()
+    bank_df["tx_date"] = bank_df["tx_date"].astype(str).str.strip()
+    bank_df["amount"] = pd.to_numeric(bank_df["amount"], errors="coerce").fillna(0.0)
+
+    ledger_df["tx_ref"] = ledger_df["tx_ref"].astype(str).str.strip()
+    ledger_df["posting_date"] = ledger_df["posting_date"].astype(str).str.strip()
+    ledger_df["amount"] = pd.to_numeric(ledger_df["amount"], errors="coerce").fillna(0.0)
 
     con = duckdb.connect(database=":memory:")
-    con.execute(
-        f"CREATE TABLE bank AS SELECT * FROM read_csv_auto('{bank_csv.as_posix()}');"
-    )
-    con.execute(
-        f"CREATE TABLE ledger AS SELECT * FROM read_csv_auto('{ledger_csv.as_posix()}');"
-    )
+    con.register("bank", bank_df)
+    con.register("ledger", ledger_df)
 
     query = f"""
     WITH ledger_numbered AS (
@@ -29,9 +57,6 @@ def reconcile_statements(
             posting_date,
             counterparty,
             amount,
-            currency,
-            account_code,
-            description,
             COUNT(*) OVER (PARTITION BY tx_ref) AS ref_count,
             ROW_NUMBER() OVER (PARTITION BY tx_ref ORDER BY posting_date) AS rn
         FROM ledger
@@ -93,11 +118,6 @@ def reconcile_statements(
 
 
 if __name__ == "__main__":
-    result = reconcile_statements()
-    s = result["summary"]
-    print("=== DUCKDB RECONCILIATION NATIJASI ===")
-    print(f"Jami yozuvlar:   {s['total_records']}")
-    print(f"Mos kelgan:      {s['matched']} ({s['match_rate_pct']}%)")
-    print(f"Farqlar soni:    {s['discrepancies']}")
-    print(f"Net farq (USD):  ${s['net_variance_usd']:,.2f}")
-    print("Holat bo'yicha:", s["by_status"])
+    res = reconcile_statements()
+    s = res["summary"]
+    print(f"OK! Jami: {s['total_records']} | Mos: {s['matched']} ({s['match_rate_pct']}%) | Farq: {s['discrepancies']}")
