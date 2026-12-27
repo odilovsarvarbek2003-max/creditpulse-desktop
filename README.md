@@ -1,7 +1,8 @@
 # CreditPulse Desktop
 
 **🌐 Language:** **English** | [Русский](README.ru.md) | [O'zbekcha](README.uz.md)
-<img width="945" height="283" alt="image" src="https://github.com/user-attachments/assets/d43007b7-c61a-444a-9735-7771a576b8f9" />
+<img width="1226" height="783" alt="2026-12-27 (1)" src="https://github.com/user-attachments/assets/6b687029-4f50-4528-afbc-a4dbca4fd788" />
+
 
 **Offline-first Corporate Credit Risk, Stress-Testing & Bank Reconciliation Desktop App** — built with Python, Flet 1.0, DuckDB, XGBoost, SHAP, ReportLab, and OpenPyXL.
 
