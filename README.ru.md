@@ -1,6 +1,7 @@
 # CreditPulse Desktop
 
 **🌐 Язык:** [English](README.md) | **Русский** | [O'zbekcha](README.uz.md)
+<img width="1226" height="783" alt="2026-12-27 (4)" src="https://github.com/user-attachments/assets/d70a4c8e-b2c3-4926-ab23-1fdb0362a016" />
 
 **Офлайн-программа для оценки корпоративного кредитного риска, стресс-тестирования и сверки банковских выписок** — создана на Python, Flet 1.0, DuckDB, XGBoost, SHAP, ReportLab и OpenPyXL.
 
