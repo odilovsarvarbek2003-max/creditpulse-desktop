@@ -1,3 +1,4 @@
+<img width="1226" height="783" alt="2026-12-27 (5)" src="https://github.com/user-attachments/assets/d5c4d3d3-207b-466a-b31d-6847ac91319a" />
 # CreditPulse Desktop
 
 **🌐 Til:** [English](README.md) | [Русский](README.ru.md) | **O'zbekcha**
